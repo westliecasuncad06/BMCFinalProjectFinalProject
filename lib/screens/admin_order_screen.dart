@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart'; // We'll use this for dates again
+import '../widgets/peso_text.dart';
 
 class AdminOrderScreen extends StatefulWidget {
   const AdminOrderScreen({super.key});
@@ -212,8 +213,16 @@ class _OrderSubtitle extends StatelessWidget {
       future: _loadNickname(),
       builder: (context, snapshot) {
         final nickname = snapshot.data ?? fallbackNickname ?? 'User:$userId';
-        return Text(
-          'User: $nickname\nTotal: ₱${total.toStringAsFixed(2)} | Date: $formattedDate',
+        final defaultStyle = DefaultTextStyle.of(context).style;
+        return Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: 'User: $nickname\nTotal: '),
+              // Inline peso span with fallback font for symbol
+              PesoText.inline(amount: total, style: defaultStyle),
+              TextSpan(text: ' | Date: $formattedDate'),
+            ],
+          ),
         );
       },
     );

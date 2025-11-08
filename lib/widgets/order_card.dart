@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../main.dart';
+import 'peso_text.dart';
 
 class OrderCard extends StatelessWidget {
   final Map<String, dynamic> orderData;
@@ -209,8 +210,8 @@ class OrderCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '₱${total.toStringAsFixed(2)}',
+                    PesoText(
+                      amount: total,
                       style: GoogleFonts.poppins(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,

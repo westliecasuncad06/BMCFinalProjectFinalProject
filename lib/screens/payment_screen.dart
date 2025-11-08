@@ -2,6 +2,7 @@ import 'package:ecommerce_app/providers/cart_provider.dart';
 import 'package:ecommerce_app/screens/order_success_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../widgets/peso_text.dart';
 
 // 1. An enum to represent our different payment methods
 //    This is cleaner than using strings like "gcash"
@@ -64,7 +65,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final String formattedTotal = '₱${widget.totalAmount.toStringAsFixed(2)}';
+  final double total = widget.totalAmount;
 
     return Scaffold(
       appBar: AppBar(
@@ -79,8 +80,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
               'Total Amount:',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            Text(
-              formattedTotal,
+            PesoText(
+              amount: total,
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.deepPurple),
             ),
             const SizedBox(height: 24),
@@ -139,7 +140,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ? const CircularProgressIndicator(
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     )
-                  : Text('Pay Now ($formattedTotal)'),
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Pay Now ('),
+                        PesoText(amount: total, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        const Text(')'),
+                      ],
+                    ),
             ),
           ],
         ),

@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../main.dart';
 import '../widgets/coffee_button.dart';
+import '../widgets/peso_text.dart';
+import '../utils/image_url.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final Map<String, dynamic> productData;
@@ -40,6 +42,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final double price = (widget.productData['price'] is num)
         ? (widget.productData['price'] as num).toDouble()
         : double.tryParse('${widget.productData['price']}') ?? 0.0;
+    final bool available = (widget.productData['available'] is bool)
+        ? widget.productData['available'] as bool
+        : true;
 
     final cart = Provider.of<CartProvider>(context, listen: false);
 
@@ -68,7 +73,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 fit: StackFit.expand,
                 children: [
                   Image.network(
-                    imageUrl,
+                    prepareNetworkImageUrl(imageUrl),
                     fit: BoxFit.cover,
                     loadingBuilder: (context, child, loadingProgress) {
                       if (loadingProgress == null) return child;
@@ -80,12 +85,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       );
                     },
                     errorBuilder: (context, error, stackTrace) {
+                      print(
+                        'Product detail image load error for URL: $imageUrl',
+                      );
+                      print('Error: $error');
                       return Container(
                         color: kCream,
-                        child: Icon(Icons.coffee_outlined, size: 100, color: kLatte),
+                        child: Icon(
+                          Icons.coffee_outlined,
+                          size: 100,
+                          color: kLatte,
+                        ),
                       );
                     },
                   ),
+                  if (!available)
+                    Container(
+                      color: Colors.black.withOpacity(0.5),
+                      child: Center(
+                        child: Text(
+                          'Currently Unavailable',
+                          style: GoogleFonts.poppins(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
                   // Gradient overlay
                   Container(
                     decoration: BoxDecoration(
@@ -136,14 +163,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       children: [
                         Icon(Icons.coffee, color: kCaramel, size: 24),
                         const SizedBox(width: 8),
-                        Text(
-                          '₱${price.toStringAsFixed(2)}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w700,
-                            color: kCoffeeBean,
-                          ),
-                        ),
+                        available
+                            ? PesoText(
+                                amount: price,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                  color: kCoffeeBean,
+                                ),
+                              )
+                            : Text(
+                                '—',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                  color: kLatte,
+                                ),
+                              ),
                       ],
                     ),
 
@@ -217,7 +253,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                               // Quantity display
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 32),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 32,
+                                ),
                                 child: Text(
                                   '$_quantity',
                                   style: GoogleFonts.poppins(
@@ -255,8 +293,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
                     // Add to cart button
                     CoffeeButton(
-                      text: 'Add to Cart',
+                      text: available ? 'Add to Cart' : 'Unavailable',
                       onPressed: () {
+                        if (!available)
+                          return; // Guard: do nothing if unavailable
                         cart.addItem(widget.productId, name, price, _quantity);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -284,7 +324,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         );
                       },
                       style: CoffeeButtonStyle.gradient,
-                      icon: Icons.shopping_cart_outlined,
+                      icon: available
+                          ? Icons.shopping_cart_outlined
+                          : Icons.block,
                       width: double.infinity,
                       height: 56,
                     ),

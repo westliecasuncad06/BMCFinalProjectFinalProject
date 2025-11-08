@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../main.dart';
 import '../widgets/coffee_button.dart';
+import '../widgets/peso_text.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
@@ -135,8 +136,8 @@ class CartScreen extends StatelessWidget {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  Text(
-                                    '₱${(cartItem.price * cartItem.quantity).toStringAsFixed(2)}',
+                                  PesoText(
+                                    amount: cartItem.price * cartItem.quantity,
                                     style: GoogleFonts.poppins(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
@@ -204,8 +205,8 @@ class CartScreen extends StatelessWidget {
                         color: kEspresso,
                       ),
                     ),
-                    Text(
-                      '₱${cart.totalPriceWithVat.toStringAsFixed(2)}',
+                    PesoText(
+                      amount: cart.totalPriceWithVat,
                       style: GoogleFonts.poppins(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
@@ -256,8 +257,8 @@ class CartScreen extends StatelessWidget {
             color: kMocha,
           ),
         ),
-        Text(
-          '₱${amount.toStringAsFixed(2)}',
+        PesoText(
+          amount: amount,
           style: GoogleFonts.poppins(
             fontSize: 15,
             fontWeight: FontWeight.w600,

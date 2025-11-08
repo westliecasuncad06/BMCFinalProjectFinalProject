@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'peso_text.dart';
 import '../main.dart';
+import '../utils/image_url.dart';
+// Removed url_launcher and clipboard dependencies after removing URL badge overlay.
 
 /// Modern coffee-themed product card
 class ProductCard extends StatelessWidget {
@@ -8,6 +11,7 @@ class ProductCard extends StatelessWidget {
   final double price;
   final String imageUrl;
   final VoidCallback onTap;
+  final bool available;
 
   const ProductCard({
     super.key,
@@ -15,12 +19,12 @@ class ProductCard extends StatelessWidget {
     required this.price,
     required this.imageUrl,
     required this.onTap,
+    this.available = true,
   });
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: available ? onTap : null,
       child: Container(
         decoration: BoxDecoration(
           color: kFoam,
@@ -36,19 +40,17 @@ class ProductCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Product image with coffee bean overlay
             Expanded(
               flex: 3,
               child: Stack(
                 children: [
-                  // Image
                   ClipRRect(
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(20),
                       topRight: Radius.circular(20),
                     ),
                     child: Image.network(
-                      imageUrl,
+                      prepareNetworkImageUrl(imageUrl, bustCacheOnWeb: true),
                       fit: BoxFit.cover,
                       width: double.infinity,
                       height: double.infinity,
@@ -65,6 +67,8 @@ class ProductCard extends StatelessWidget {
                         );
                       },
                       errorBuilder: (context, error, stackTrace) {
+                        print('Image load error for URL: $imageUrl');
+                        print('Error: $error');
                         return Container(
                           color: kCream,
                           child: Center(
@@ -78,7 +82,6 @@ class ProductCard extends StatelessWidget {
                       },
                     ),
                   ),
-                  // Gradient overlay for better text readability
                   Positioned(
                     bottom: 0,
                     left: 0,
@@ -97,11 +100,29 @@ class ProductCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (!available)
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.55),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(20),
+                          topRight: Radius.circular(20),
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          'Unavailable',
+                          style: GoogleFonts.poppins(
+                            color: kFoam,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
-
-            // Product details
             Expanded(
               flex: 2,
               child: Padding(
@@ -110,7 +131,6 @@ class ProductCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Product name
                     Text(
                       productName,
                       style: GoogleFonts.poppins(
@@ -122,38 +142,50 @@ class ProductCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-
                     const SizedBox(height: 4),
-
-                    // Price and add button row
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Price
-                        Text(
-                          '₱${price.toStringAsFixed(2)}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            color: kCoffeeBean,
-                            fontWeight: FontWeight.w700,
+                        available
+                            ? PesoText(
+                                amount: price,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  color: kCoffeeBean,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              )
+                            : Text(
+                                '—',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  color: kLatte,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                        if (available)
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: kCaramel,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(Icons.add, color: kFoam, size: 18),
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: kLatte,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(Icons.block, color: kFoam, size: 18),
                           ),
-                        ),
-
-                        // Add to cart icon button
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: kCaramel,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Icon(
-                            Icons.add,
-                            color: kFoam,
-                            size: 18,
-                          ),
-                        ),
                       ],
                     ),
                   ],
@@ -166,3 +198,8 @@ class ProductCard extends StatelessWidget {
     );
   }
 }
+
+/// On the web, the browser may aggressively cache image URLs if the filename stays the same.
+/// Appending a query parameter tied to last path segment (pseudo version) mitigates stale images
+/// after an admin updates the URL to point to a replaced asset on the same CDN path.
+// (legacy helper removed; handled by prepareNetworkImageUrl)

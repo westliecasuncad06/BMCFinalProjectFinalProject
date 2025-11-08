@@ -327,7 +327,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 }
 
-                final products = snapshot.data!.docs;
+                // Filter out archived products (treat missing 'archived' as false = active)
+                final products = snapshot.data!.docs.where((d) {
+                  final data = d.data() as Map<String, dynamic>;
+                  return data['archived'] != true; // hide archived
+                }).toList();
 
                 return GridView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -347,11 +351,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? (productData['price'] as num).toDouble()
                         : double.tryParse('${productData['price']}') ?? 0.0;
                     final imageUrl = productData['imageUrl']?.toString() ?? '';
+                    // (Optional) You could visually mark archived items if ever passed in, but they are filtered out.
+          final available = (productData['available'] is bool)
+            ? productData['available'] as bool
+            : true; // default true if missing
 
                     return ProductCard(
                       productName: name,
                       price: price,
                       imageUrl: imageUrl,
+                      available: available,
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(

@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:ecommerce_app/screens/admin_order_screen.dart';
 import 'package:ecommerce_app/screens/admin_chat_list_screen.dart';
 import 'package:ecommerce_app/screens/admin_feedback_list_screen.dart';
+import 'package:ecommerce_app/screens/admin_manage_products_screen.dart';
 
 class AdminPanelScreen extends StatefulWidget {
   const AdminPanelScreen({super.key});
@@ -59,6 +60,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         // 5. Try to parse the price text as a number
         'price': double.tryParse(_priceController.text.trim()) ?? 0.0,
         'imageUrl': imageUrl, // 6. Save the URL string
+        'available': true, // default to available on creation
+        'archived': false, // default to not archived
         'createdAt': FieldValue.serverTimestamp(),
       });
 
@@ -147,6 +150,29 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (context) => const AdminChatListScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                // --- MANAGE PRODUCTS BUTTON ---
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.inventory_2_outlined),
+                    label: const Text('Manage Products'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.brown,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      minimumSize: const Size.fromHeight(48),
+                      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const AdminManageProductsScreen(),
                         ),
                       );
                     },
