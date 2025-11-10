@@ -28,9 +28,12 @@ String prepareNetworkImageUrl(String url, {bool bustCacheOnWeb = true}) {
   //    We use Uri.parse + Uri.toString to normalize, but only when parseable.
   final parsed = Uri.tryParse(cleaned);
   if (parsed != null) {
+    // Force https to avoid mixed-content errors on web
+    final scheme = (parsed.scheme == 'http') ? 'https' : parsed.scheme;
+
     // Keep existing query intact; only ensure path/fragment encoding is valid.
     cleaned = Uri(
-      scheme: parsed.scheme,
+      scheme: scheme,
       userInfo: parsed.userInfo,
       host: parsed.host,
       port: parsed.hasPort ? parsed.port : null,
@@ -38,6 +41,13 @@ String prepareNetworkImageUrl(String url, {bool bustCacheOnWeb = true}) {
       query: parsed.query.isEmpty ? null : parsed.query,
       fragment: parsed.fragment.isEmpty ? null : parsed.fragment,
     ).toString();
+
+    // 3a) Some popular sites block cross-origin image use with CanvasKit on web.
+    //     When running on web, proxy a few known hosts through images.weserv.nl
+    //     to obtain CORS-friendly images without changing app logic or data.
+    if (kIsWeb) {
+      cleaned = _maybeProxyForWeb(cleaned);
+    }
   } else {
     // Fallback minimal: replace whitespace with %20
     cleaned = cleaned.replaceAll(RegExp(r"\s+"), '%20');
@@ -78,6 +88,14 @@ String _normalizeGoogleDriveUrl(String url) {
       // Use thumbnail format which works better with CORS on web
       return 'https://drive.google.com/thumbnail?id=$id&sz=w1000';
     }
+
+    // Pattern: uc?id=<ID> or uc?export=download&id=<ID>
+    if (parsed.path.contains('/uc')) {
+      final qId = parsed.queryParameters['id'];
+      if (qId != null && qId.isNotEmpty) {
+        return 'https://drive.google.com/thumbnail?id=$qId&sz=w1000';
+      }
+    }
   }
 
   // If already in uc?export=view format, convert to thumbnail
@@ -91,5 +109,40 @@ String _normalizeGoogleDriveUrl(String url) {
     }
   }
 
+  // If already a thumbnail URL, make sure size is present
+  if (url.contains('drive.google.com/thumbnail') && !url.contains('sz=')) {
+    final sep = url.contains('?') ? '&' : '?';
+    return '${url}${sep}sz=w1000';
+  }
+
   return url;
+}
+
+/// For Flutter Web (CanvasKit), some hosts serve images without the CORS headers
+/// required for drawing to canvas, resulting in blank images. This helper routes
+/// a short allowlist of known hosts through a CORS-friendly image proxy.
+String _maybeProxyForWeb(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null) return url;
+
+  // Hosts observed in production that often block cross-origin image usage.
+  const blockedHosts = <String>{
+    'assets.epicurious.com',
+    'www.internationaldessertsblog.com',
+    'internationaldessertsblog.com',
+    'images.ctfassets.net',
+  };
+
+  if (!blockedHosts.contains(uri.host)) return url;
+
+  // Build weserv param using scheme-less form; prefix with ssl: for https
+  final schemeLess = StringBuffer()
+    ..write(uri.host)
+    ..write(uri.hasPort ? ':${uri.port}' : '')
+    ..write(uri.path)
+    ..write(uri.hasQuery ? '?${uri.query}' : '');
+
+  final param = (uri.scheme == 'https') ? 'ssl:${schemeLess.toString()}' : schemeLess.toString();
+  final encoded = Uri.encodeComponent(param);
+  return 'https://images.weserv.nl/?url=$encoded';
 }
